@@ -27,7 +27,8 @@ A 100% static, zero-backend web application replicating the **Consortium of NLUs
      - **Standalone Offline HTML Report** (`⬇ HTML` — contains every passage, question, all 4 options, candidate's answer, correct answer, and full explanation)
      - **Excel / Google Sheets CSV Report** (`📊 CSV`)
 
-3. **Built-In Question Bank (264 Questions across 44 Passages in 6 Ready Tests)**:
+3. **Built-In Question Bank**:
+   - ★ **CLAT PG 2027 Special Mock: 2026 Judgments & Bills (120 Questions / 24 Passages, 120 Mins)** — follows the official CLAT 2027 PG pattern (24 passages × 5 Qs) and covers only 2026 developments: the Constitution (131st/132nd Amendment) Bills, the Keralam, Supreme Court Judges, Tribunals Reforms, Public Examinations, National Honour and MMDR Amendment Acts 2026, plus the year's key Supreme Court rulings (Jai Bir Singh 9-J, Arjun Flour Mills 7-J, Bihar SIR, Art. 22 re-arrest, s.69 BNS, BNSS s.35, Vanashakti III, Tiger Global, and more).
    - **Full-Length Mock Test 1 (120 Questions / 20 Passages, 120 Mins)**
    - **CLAT PG 2024 – Official Pattern & Landmark Passages (PYQ) (30 Questions / 5 Passages)**
    - **CLAT PG 2022–2023 – High-Yield Landmark Passages (PYQ) (30 Questions / 5 Passages)**

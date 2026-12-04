@@ -148,7 +148,7 @@
         <div>
           <h1 id="hero-greeting">Welcome back! Ready to ace CLAT PG?</h1>
           <p>
-            Practice in the exact TCS iON split-screen CBT interface with redacted <code>[1]</code> case excerpts, 4 Full-Length 120-Question Mocks, Official PYQ Papers (2020–2025), and instant Save &amp; Resume support for every test.
+            Practice in the exact TCS iON split-screen CBT interface with redacted <code>[1]</code> case excerpts, 5 Full-Length 120-Question Mocks (incl. the new 2026 Judgments &amp; Bills Special), Official PYQ Papers (2020–2025), and instant Save &amp; Resume support for every test.
           </p>
         </div>
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
@@ -160,6 +160,9 @@
           </button>
           <button class="btn" style="background:#f59e0b; color:#111827; font-weight:700;" onclick="App.openOrResumeTest('clat-pg-full-mock-1')">
             ▶ Open Full Mock 1 (120 Qs)
+          </button>
+          <button class="btn" style="background:#dc2626; color:#fff; font-weight:700;" onclick="App.openOrResumeTest('clat-pg-2026-judgments-bills-special')">
+            ★ 2026 Judgments &amp; Bills Special Mock
           </button>
         </div>
       </div>
@@ -213,8 +216,8 @@
 
         <div class="tests-toolbar-filters">
           <div class="filter-pills">
-            <button class="filter-pill active" data-filter="ALL" onclick="App.setCategoryFilter('ALL')">All Tests (12)</button>
-            <button class="filter-pill" data-filter="Full-Length Mock" onclick="App.setCategoryFilter('Full-Length Mock')">Full-Length Mocks (4 × 120 Qs)</button>
+            <button class="filter-pill active" data-filter="ALL" onclick="App.setCategoryFilter('ALL')">All Tests (13)</button>
+            <button class="filter-pill" data-filter="Full-Length Mock" onclick="App.setCategoryFilter('Full-Length Mock')">Full-Length Mocks (5 × 120 Qs)</button>
             <button class="filter-pill" data-filter="PYQ Paper" onclick="App.setCategoryFilter('PYQ Paper')">CLAT PG PYQs (2016–2025)</button>
             <button class="filter-pill" data-filter="Sectional Test" onclick="App.setCategoryFilter('Sectional Test')">Subject &amp; Case Sectionals (4)</button>
           </div>
@@ -612,6 +615,9 @@
   <script src="js/data/passages_10yr_repeated.js"></script>
   <script src="js/data/passages_advanced_mock.js"></script>
   <script src="js/data/passages_advanced_mock_2.js"></script>
+  <script src="js/data/passages_2026_special_1.js"></script>
+  <script src="js/data/passages_2026_special_2.js"></script>
+  <script src="js/data/passages_2026_special_3.js"></script>
   <script src="js/data/testsCatalog.js"></script>
   <script src="js/app.js"></script>
 </body>

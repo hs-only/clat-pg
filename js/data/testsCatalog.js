@@ -1,4 +1,4 @@
-// Master Catalog of CLAT PG Mock Tests (4 Full-Length 120-Q Mocks, 3 PYQ Papers & 4 Subject Sectionals)
+// Master Catalog of CLAT PG Mock Tests (5 Full-Length 120-Q Mocks incl. the 2026 Judgments & Bills Special, 4 PYQ Papers & 4 Subject Sectionals)
 // Built from 48 Authentic Legal Passages (288 Unique Questions with Full Case Citations & Explanations)
 
 (function () {
@@ -67,6 +67,11 @@
   const advMock1 = window.PASSAGES_ADVANCED_MOCK_1 || [];          // 6 Passages (36 Qs)
   const advMock2 = window.PASSAGES_ADVANCED_MOCK_2 || [];          // 6 Passages (36 Qs)
   const pyq10YrRepeated = window.PASSAGES_10YR_REPEATED || [];     // 6 Passages (36 Qs)
+  const special2026 = [                                             // 24 Passages (120 Qs) — 2026 Judgments & Bills
+    ...(window.PASSAGES_2026_SPECIAL_1 || []),                      // Passages 1–8: Constitutional, Jurisprudence, Administrative
+    ...(window.PASSAGES_2026_SPECIAL_2 || []),                      // Passages 9–16: Criminal, Family, Contract/Arbitration, Torts
+    ...(window.PASSAGES_2026_SPECIAL_3 || [])                       // Passages 17–24: Property, IBC, Labour, Environment, Tax, Intl Law
+  ];
 
   // 1. Full-Length Mock Test 1 (20 Passages = 120 Qs)
   const fullMock1Passages = [
@@ -111,6 +116,17 @@
 
   window.CLAT_TESTS = [
     // ==================== FULL-LENGTH 120-Q MOCKS ====================
+    buildTest({
+      id: "clat-pg-2026-judgments-bills-special",
+      title: "CLAT PG 2027 Special Mock: 2026 Judgments & Bills (Final Countdown to 6 Dec)",
+      category: "Full-Length Mock",
+      badge: "★ 2026 Special • 120 Qs • 24 Passages",
+      description: "Built on the official CLAT 2027 PG pattern (120 Qs, 120 mins, +1/−0.25, 24 passages × 5 Qs) and focused entirely on 2026 developments: Constitution (131st & 132nd Amendment) Bills, Keralam & SC Judges Acts, Bihar SIR, Art. 22 re-arrest, Jai Bir Singh (9-J 'industry'), Arjun Flour Mills (7-J), MMDR 2026 s.9D, Vanashakti III, Tiger Global/GAAR, s.69 BNS, BNSS s.35 arrest, Public Examinations & Tribunals Reforms Acts 2026, 498-A in live-ins, homemaker 'loss of domestic care', EEZ fishing & more.",
+      durationMinutes: 120,
+      recommendedPhase: "Final 48 Hours: 2026 Current Legal Developments",
+      passages: special2026
+    }),
+
     buildTest({
       id: "clat-pg-full-mock-1",
       title: "CLAT PG 2027 Full-Length Mock Test 1 (All-India Benchmark Simulator)",
