@@ -13,6 +13,47 @@ const STORAGE_KEYS = {
   CUSTOM_TESTS: "clatpg_custom_tests_v1"
 };
 
+// Browser storage can be unavailable (e.g. Safari's "Block All Cookies" setting makes every access throw)
+// or full. All reads/writes go through this wrapper so a storage failure never freezes login, the exam or Submit:
+// the app keeps working in memory and shows a one-time warning instead.
+const SafeStorage = {
+  failed: false,
+  onFail: null,
+  area(kind) {
+    return kind === "session" ? window.sessionStorage : window.localStorage;
+  },
+  get(key, kind) {
+    try {
+      return this.area(kind).getItem(key);
+    } catch (err) {
+      this.fail(err);
+      return null;
+    }
+  },
+  set(key, value, kind) {
+    try {
+      this.area(kind).setItem(key, value);
+      return true;
+    } catch (err) {
+      this.fail(err);
+      return false;
+    }
+  },
+  remove(key, kind) {
+    try {
+      this.area(kind).removeItem(key);
+    } catch (err) {
+      this.fail(err);
+    }
+  },
+  fail(err) {
+    console.warn("Browser storage unavailable:", err);
+    if (this.failed) return;
+    this.failed = true;
+    if (typeof this.onFail === "function") this.onFail();
+  }
+};
+
 // Default Assigned Login Credentials (Can be changed here before hosting or in Settings tab)
 const DEFAULT_AUTH = {
   username: "shivani04",
@@ -57,20 +98,69 @@ const App = {
   tenYearSearchQuery: "",
 
   init() {
-    this.loadStoredData();
-    this.checkAuthGate();
-    this.updateCandidateUI();
-    this.populateSettingsForm();
-    this.renderDashboard();
-    this.renderTenYearAnalysisView();
-    this.renderHistoryView();
-    this.renderStudyPlanView();
+    SafeStorage.onFail = () => this.showStorageWarning();
+    // Files that failed to load are detected by the check at the end of index.html.
+    this.missingFiles = window.CLAT_MISSING_FILES || [];
+
+    // Each step runs on its own, so one broken view can never leave the whole site blank.
+    [
+      () => this.loadStoredData(),
+      () => this.checkAuthGate(),
+      () => this.updateCandidateUI(),
+      () => this.populateSettingsForm(),
+      () => this.renderDashboard(),
+      () => this.renderTenYearAnalysisView(),
+      () => this.renderHistoryView(),
+      () => this.renderStudyPlanView()
+    ].forEach(step => {
+      try {
+        step();
+      } catch (err) {
+        console.error("Startup step failed:", err);
+      }
+    });
+  },
+
+  showStorageWarning() {
+    const message =
+      "⚠ This browser isn't letting the site save your progress. You can keep answering and submitting, but answers, paused tests and results will be lost if you close or reload this page. On iPad/iPhone, turn off “Block All Cookies” in Safari settings, then reload.";
+    if (typeof window.showSiteBanner === "function") {
+      window.showSiteBanner("storage-warning-banner", message, [{ label: "Dismiss", onClick: bar => bar.remove() }]);
+    }
+  },
+
+  // Starting or resuming a test while a data file is missing would build a shorter test and save progress
+  // against it, which later breaks when the full test loads. Ask for a reload instead.
+  ensureTestDataLoaded() {
+    if (!this.missingFiles || this.missingFiles.length === 0) return true;
+    alert(
+      "Part of the site didn't load, so this test may be incomplete.\n\nPlease check your internet connection and reload the page, then start the test again. Your saved progress is safe."
+    );
+    return false;
+  },
+
+  // Make a saved session fit the test as it is loaded now, so a missing answer slot or an out-of-range
+  // question number can never freeze the exam screen on resume.
+  normalizeExamSession(test, exam) {
+    if (!exam.responses || typeof exam.responses !== "object") exam.responses = {};
+    for (let i = 0; i < test.questions.length; i++) {
+      const r = exam.responses[i];
+      if (!r || typeof r !== "object" || !r.state) {
+        exam.responses[i] = { selectedOption: null, state: Q_STATE.NOT_VISITED };
+      }
+    }
+    const lastIdx = Math.max(0, test.questions.length - 1);
+    exam.currentQIndex = Math.min(Math.max(0, Number(exam.currentQIndex) || 0), lastIdx);
+    if (typeof exam.remainingSeconds !== "number" || isNaN(exam.remainingSeconds)) {
+      exam.remainingSeconds = test.durationMinutes * 60;
+    }
+    return exam;
   },
 
   loadStoredData() {
     try {
       // Load Auth Config
-      const savedAuth = localStorage.getItem(STORAGE_KEYS.AUTH_CONFIG);
+      const savedAuth = SafeStorage.get(STORAGE_KEYS.AUTH_CONFIG);
       if (savedAuth) {
         const parsedAuth = JSON.parse(savedAuth);
         if (parsedAuth && parsedAuth.username && parsedAuth.password) {
@@ -79,7 +169,7 @@ const App = {
       }
 
       // Load Candidate Name
-      const savedName = localStorage.getItem(STORAGE_KEYS.CANDIDATE_NAME);
+      const savedName = SafeStorage.get(STORAGE_KEYS.CANDIDATE_NAME);
       if (savedName) {
         this.candidateName = savedName;
       } else if (this.authConfig.candidateName) {
@@ -88,24 +178,24 @@ const App = {
 
       // Check existing login session
       const sessionAuth =
-        localStorage.getItem(STORAGE_KEYS.AUTH_SESSION) ||
-        sessionStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
+        SafeStorage.get(STORAGE_KEYS.AUTH_SESSION) ||
+        SafeStorage.get(STORAGE_KEYS.AUTH_SESSION, "session");
       if (sessionAuth === "AUTHENTICATED") {
         this.isAuthenticated = true;
       }
 
       // Load Completed History
-      const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+      const savedHistory = SafeStorage.get(STORAGE_KEYS.HISTORY);
       if (savedHistory) this.completedHistory = JSON.parse(savedHistory) || [];
 
       // Load Per-Test Saved Sessions Map
-      const savedMap = localStorage.getItem(STORAGE_KEYS.SAVED_SESSIONS_MAP);
+      const savedMap = SafeStorage.get(STORAGE_KEYS.SAVED_SESSIONS_MAP);
       if (savedMap) {
         this.savedSessionsMap = JSON.parse(savedMap) || {};
       }
 
       // Migrate any legacy single active session automatically so user's previous test try is preserved!
-      const legacyRaw = localStorage.getItem(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
+      const legacyRaw = SafeStorage.get(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
       if (legacyRaw) {
         try {
           const legacySession = JSON.parse(legacyRaw);
@@ -113,18 +203,18 @@ const App = {
             this.savedSessionsMap[legacySession.testId] = legacySession;
             this.persistSavedSessionsMap();
           }
-          localStorage.removeItem(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
+          SafeStorage.remove(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
         } catch (e) {
           // ignore
         }
       }
 
       // Load Landmark Case Checklist
-      const savedChecklist = localStorage.getItem(STORAGE_KEYS.CASE_CHECKLIST);
+      const savedChecklist = SafeStorage.get(STORAGE_KEYS.CASE_CHECKLIST);
       if (savedChecklist) this.revisedCases = JSON.parse(savedChecklist) || {};
 
       // Load Custom Tests
-      const savedCustomTests = localStorage.getItem(STORAGE_KEYS.CUSTOM_TESTS);
+      const savedCustomTests = SafeStorage.get(STORAGE_KEYS.CUSTOM_TESTS);
       if (savedCustomTests) {
         const customArr = JSON.parse(savedCustomTests) || [];
         customArr.forEach(t => {
@@ -167,9 +257,9 @@ const App = {
       this.isAuthenticated = true;
       errBox.classList.add("hidden");
       if (remember) {
-        localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, "AUTHENTICATED");
+        SafeStorage.set(STORAGE_KEYS.AUTH_SESSION, "AUTHENTICATED");
       } else {
-        sessionStorage.setItem(STORAGE_KEYS.AUTH_SESSION, "AUTHENTICATED");
+        SafeStorage.set(STORAGE_KEYS.AUTH_SESSION, "AUTHENTICATED", "session");
       }
       document.getElementById("login-password").value = "";
       this.checkAuthGate();
@@ -183,8 +273,8 @@ const App = {
       this.saveActiveSession();
     }
     this.isAuthenticated = false;
-    localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
-    sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+    SafeStorage.remove(STORAGE_KEYS.AUTH_SESSION);
+    SafeStorage.remove(STORAGE_KEYS.AUTH_SESSION, "session");
     this.checkAuthGate();
   },
 
@@ -215,8 +305,8 @@ const App = {
       candidateName: newName
     };
 
-    localStorage.setItem(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
-    localStorage.setItem(STORAGE_KEYS.AUTH_CONFIG, JSON.stringify(this.authConfig));
+    SafeStorage.set(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
+    SafeStorage.set(STORAGE_KEYS.AUTH_CONFIG, JSON.stringify(this.authConfig));
     this.updateCandidateUI();
     alert(`Updated credentials!\nUsername: ${newUser}\nCandidate Name: ${newName}`);
   },
@@ -226,12 +316,12 @@ const App = {
   // ========================================================================
 
   saveHistory() {
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(this.completedHistory));
+    SafeStorage.set(STORAGE_KEYS.HISTORY, JSON.stringify(this.completedHistory));
     this.updateQuickStats();
   },
 
   persistSavedSessionsMap() {
-    localStorage.setItem(STORAGE_KEYS.SAVED_SESSIONS_MAP, JSON.stringify(this.savedSessionsMap));
+    return SafeStorage.set(STORAGE_KEYS.SAVED_SESSIONS_MAP, JSON.stringify(this.savedSessionsMap));
   },
 
   getInitials(name) {
@@ -268,7 +358,7 @@ const App = {
     const newName = prompt("Enter Candidate Name (for Exam Interface & Downloadable Score Reports):", this.candidateName);
     if (newName && newName.trim()) {
       this.candidateName = newName.trim();
-      localStorage.setItem(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
+      SafeStorage.set(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
       this.updateCandidateUI();
       this.populateSettingsForm();
     }
@@ -711,6 +801,7 @@ const App = {
   startInstructions(testId) {
     const test = (window.CLAT_TESTS || []).find(t => t.id === testId);
     if (!test) return;
+    if (!this.ensureTestDataLoaded()) return;
 
     this.pendingTestId = testId;
     document.getElementById("inst-test-title").textContent = test.title;
@@ -757,7 +848,7 @@ const App = {
 
   launchNewCBTExam(testId) {
     const test = (window.CLAT_TESTS || []).find(t => t.id === testId);
-    if (!test) return;
+    if (!test || !test.questions.length) return;
 
     const responses = {};
     for (let i = 0; i < test.questions.length; i++) {
@@ -786,7 +877,10 @@ const App = {
   resumeSavedTestById(testId) {
     const saved = this.savedSessionsMap[testId];
     if (!saved) return;
-    this.activeExam = JSON.parse(JSON.stringify(saved));
+    if (!this.ensureTestDataLoaded()) return;
+    const test = (window.CLAT_TESTS || []).find(t => t.id === testId);
+    if (!test || !test.questions.length) return;
+    this.activeExam = this.normalizeExamSession(test, JSON.parse(JSON.stringify(saved)));
     this.openCBTInterface();
   },
 
@@ -804,11 +898,11 @@ const App = {
     if (this.activeExam && this.activeExam.testId) {
       this.activeExam.lastSavedAt = new Date().toISOString();
       this.savedSessionsMap[this.activeExam.testId] = this.activeExam;
-      this.persistSavedSessionsMap();
+      const saved = this.persistSavedSessionsMap();
 
       const pill = document.getElementById("cbt-autosave-indicator");
       if (pill) {
-        pill.textContent = "✓ Progress Saved";
+        pill.textContent = saved ? "✓ Progress Saved" : "⚠ Not saved (browser storage blocked)";
       }
     }
   },
@@ -2301,7 +2395,7 @@ const App = {
 
   toggleCaseRevised(caseId) {
     this.revisedCases[caseId] = !this.revisedCases[caseId];
-    localStorage.setItem(STORAGE_KEYS.CASE_CHECKLIST, JSON.stringify(this.revisedCases));
+    SafeStorage.set(STORAGE_KEYS.CASE_CHECKLIST, JSON.stringify(this.revisedCases));
     this.updateQuickStats();
     this.renderStudyPlanView();
   },
@@ -2447,7 +2541,7 @@ const App = {
         const data = JSON.parse(e.target.result);
         if (data.candidateName) {
           this.candidateName = data.candidateName;
-          localStorage.setItem(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
+          SafeStorage.set(STORAGE_KEYS.CANDIDATE_NAME, this.candidateName);
         }
         if (Array.isArray(data.completedHistory)) {
           this.completedHistory = data.completedHistory;
@@ -2459,7 +2553,7 @@ const App = {
         }
         if (data.revisedCases && typeof data.revisedCases === "object") {
           this.revisedCases = data.revisedCases;
-          localStorage.setItem(STORAGE_KEYS.CASE_CHECKLIST, JSON.stringify(this.revisedCases));
+          SafeStorage.set(STORAGE_KEYS.CASE_CHECKLIST, JSON.stringify(this.revisedCases));
         }
         this.updateCandidateUI();
         this.renderDashboard();
@@ -2496,11 +2590,11 @@ const App = {
         }
         window.registerClatTest(testConfig);
 
-        const existingCustom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_TESTS) || "[]");
+        const existingCustom = JSON.parse(SafeStorage.get(STORAGE_KEYS.CUSTOM_TESTS) || "[]");
         const idx = existingCustom.findIndex(t => t.id === testConfig.id);
         if (idx >= 0) existingCustom[idx] = testConfig;
         else existingCustom.push(testConfig);
-        localStorage.setItem(STORAGE_KEYS.CUSTOM_TESTS, JSON.stringify(existingCustom));
+        SafeStorage.set(STORAGE_KEYS.CUSTOM_TESTS, JSON.stringify(existingCustom));
 
         this.renderDashboard();
         this.switchTab("dashboard");

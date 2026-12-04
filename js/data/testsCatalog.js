@@ -6,7 +6,10 @@
 (function () {
   function buildTest(config) {
     let globalQNo = 1;
-    const passages = config.passages.map((p, pIdx) => {
+    // Skip passages that are missing because a data file failed to load (e.g. pyq2024[4] is undefined),
+    // so one failed download can't crash the whole catalog. The page-level load check asks the student to reload.
+    const sourcePassages = (config.passages || []).filter(Boolean);
+    const passages = sourcePassages.map((p, pIdx) => {
       const passageNum = pIdx + 1;
       const questions = p.questions.map((q, qIdx) => {
         return {

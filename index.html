@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CLAT PG 2027 – Official Pattern CBT Mock Portal & PYQ Suite</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=202612042252" />
 </head>
 <body>
 
@@ -606,22 +606,84 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/data/studyPlan.js"></script>
-  <script src="js/data/tenYearAnalysis.js"></script>
-  <script src="js/data/passages_const_recent.js"></script>
-  <script src="js/data/passages_pyq_2024.js"></script>
-  <script src="js/data/passages_pyq_2022_23.js"></script>
-  <script src="js/data/passages_jurisprudence.js"></script>
-  <script src="js/data/passages_core_laws.js"></script>
-  <script src="js/data/passages_pyq_2025_real.js"></script>
-  <script src="js/data/passages_pyq_2020_23_real.js"></script>
-  <script src="js/data/passages_10yr_repeated.js"></script>
-  <script src="js/data/passages_advanced_mock.js"></script>
-  <script src="js/data/passages_advanced_mock_2.js"></script>
-  <script src="js/data/passages_2026_special_1.js"></script>
-  <script src="js/data/passages_2026_special_2.js"></script>
-  <script src="js/data/passages_2026_special_3.js"></script>
-  <script src="js/data/testsCatalog.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data/studyPlan.js?v=202612042252"></script>
+  <script src="js/data/tenYearAnalysis.js?v=202612042252"></script>
+  <script src="js/data/passages_const_recent.js?v=202612042252"></script>
+  <script src="js/data/passages_pyq_2024.js?v=202612042252"></script>
+  <script src="js/data/passages_pyq_2022_23.js?v=202612042252"></script>
+  <script src="js/data/passages_jurisprudence.js?v=202612042252"></script>
+  <script src="js/data/passages_core_laws.js?v=202612042252"></script>
+  <script src="js/data/passages_pyq_2025_real.js?v=202612042252"></script>
+  <script src="js/data/passages_pyq_2020_23_real.js?v=202612042252"></script>
+  <script src="js/data/passages_10yr_repeated.js?v=202612042252"></script>
+  <script src="js/data/passages_advanced_mock.js?v=202612042252"></script>
+  <script src="js/data/passages_advanced_mock_2.js?v=202612042252"></script>
+  <script src="js/data/passages_2026_special_1.js?v=202612042252"></script>
+  <script src="js/data/passages_2026_special_2.js?v=202612042252"></script>
+  <script src="js/data/passages_2026_special_3.js?v=202612042252"></script>
+  <script src="js/data/testsCatalog.js?v=202612042252"></script>
+  <script src="js/app.js?v=202612042252"></script>
+
+  <!-- Load check. If any file above failed to load (weak connection, or old and new files mixed in the
+       browser cache for a few minutes after an update), show a Reload banner instead of a half-working site.
+       Also provides window.showSiteBanner, which app.js uses for the "progress can't be saved" warning. -->
+  <script>
+    (function () {
+      window.showSiteBanner = function (id, message, actions) {
+        if (document.getElementById(id)) return;
+        var bar = document.createElement("div");
+        bar.id = id;
+        bar.setAttribute("role", "alert");
+        bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2100;display:flex;gap:0.75rem;align-items:center;justify-content:center;flex-wrap:wrap;padding:0.65rem 1rem;background:#7f1d1d;color:#fff;font:600 14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,0.3);";
+        var text = document.createElement("span");
+        text.style.maxWidth = "60rem";
+        text.textContent = message;
+        bar.appendChild(text);
+        (actions || []).forEach(function (a) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = a.label;
+          btn.style.cssText = "background:#fff;color:#7f1d1d;border:0;border-radius:6px;padding:0.35rem 0.9rem;font:700 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;cursor:pointer;";
+          btn.onclick = function () { a.onClick(bar); };
+          bar.appendChild(btn);
+        });
+        document.body.appendChild(bar);
+      };
+
+      var required = {
+        "studyPlan.js": "CLAT_STUDY_PLAN",
+        "tenYearAnalysis.js": "CLAT_10YR_ANALYSIS",
+        "passages_const_recent.js": "PASSAGES_CONST_RECENT",
+        "passages_pyq_2024.js": "PASSAGES_PYQ_2024",
+        "passages_pyq_2022_23.js": "PASSAGES_PYQ_2022_23",
+        "passages_jurisprudence.js": "PASSAGES_JURISPRUDENCE",
+        "passages_core_laws.js": "PASSAGES_CORE_LAWS",
+        "passages_pyq_2025_real.js": "PASSAGES_PYQ_2025_REAL",
+        "passages_pyq_2020_23_real.js": "PASSAGES_PYQ_2020_23_REAL",
+        "passages_10yr_repeated.js": "PASSAGES_10YR_REPEATED",
+        "passages_advanced_mock.js": "PASSAGES_ADVANCED_MOCK_1",
+        "passages_advanced_mock_2.js": "PASSAGES_ADVANCED_MOCK_2",
+        "passages_2026_special_1.js": "PASSAGES_2026_SPECIAL_1",
+        "passages_2026_special_2.js": "PASSAGES_2026_SPECIAL_2",
+        "passages_2026_special_3.js": "PASSAGES_2026_SPECIAL_3",
+        "testsCatalog.js": "CLAT_TESTS"
+      };
+      var missing = [];
+      Object.keys(required).forEach(function (file) {
+        if (!window[required[file]]) missing.push(file);
+      });
+      if (typeof App === "undefined") missing.push("app.js");
+      window.CLAT_MISSING_FILES = missing;
+
+      if (missing.length) {
+        if (window.console) console.error("Files that failed to load:", missing);
+        window.showSiteBanner(
+          "load-problem-banner",
+          "⚠ Part of the site didn't load properly, so tests may be incomplete. Check your internet connection and reload the page before starting or resuming a test.",
+          [{ label: "↻ Reload page", onClick: function () { location.reload(); } }]
+        );
+      }
+    })();
+  </script>
 </body>
 </html>

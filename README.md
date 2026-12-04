@@ -45,6 +45,8 @@ A 100% static, zero-backend web application replicating the **Consortium of NLUs
 Because this app has **zero build steps and zero external dependencies**, it deploys directly out of the box:
 
 ### Option A: GitHub Pages (100% Free)
+> **Before every deploy**, run `./tools/bump-asset-version.sh`. It refreshes the `?v=` stamp on every CSS/JS file in `index.html`, so students' browsers never mix cached old files with new ones (GitHub Pages caches each file for 10 minutes).
+
 1. Push this folder to a GitHub repository:
    ```bash
    git init
