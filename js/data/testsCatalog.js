@@ -1,5 +1,7 @@
-// Master Catalog of CLAT PG Mock Tests (5 Full-Length 120-Q Mocks incl. the 2026 Judgments & Bills Special, 4 PYQ Papers & 4 Subject Sectionals)
-// Built from 48 Authentic Legal Passages (288 Unique Questions with Full Case Citations & Explanations)
+// Master Catalog of CLAT PG Mock Tests
+// Visible: 4 Full-Length 120-Q Mocks (incl. the 2026 Judgments & Bills Special), 4 PYQ Papers & 4 Subject Sectionals.
+// 78 unique passages / 444 unique questions. Several PYQ & sectional tests re-use passages from the full mocks;
+// the dashboard detects and labels this automatically (see App.computePassageReuse in js/app.js).
 
 (function () {
   function buildTest(config) {
@@ -42,6 +44,8 @@
     return {
       id: config.id,
       title: config.title,
+      shortName: config.shortName || String(config.badge || config.title).split(" • ")[0].replace(/^★\s*/, ""),
+      hidden: !!config.hidden, // hidden tests stay loadable for past results & paused sessions but are not listed
       category: config.category, // 'Full-Length Mock' | 'PYQ Paper' | 'Sectional Test'
       badge: config.badge,
       description: config.description,
@@ -163,6 +167,9 @@
     buildTest({
       id: "clat-pg-full-mock-4",
       title: "CLAT PG 2027 Full-Length Mock Test 4 (Grand Final Dress Rehearsal)",
+      // Retired from the dashboard: every one of its 20 passages already appears in Full Mocks 1–3.
+      // Kept in the catalog so earlier attempts and paused sessions of this test can still be opened.
+      hidden: true,
       category: "Full-Length Mock",
       badge: "Full Mock 4 • 120 Qs • 20 Passages",
       description: "Curated 20-passage dress rehearsal blending the highest-probability Constitution Bench rulings, Criminal Law (Virsa Singh, Nanavati, Pulukuri Kottaya, Arjun Panditrao), Contract Damages & Analytical Jurisprudence.",

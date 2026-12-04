@@ -22,6 +22,7 @@ A 100% static, zero-backend web application replicating the **Consortium of NLUs
    - Instant evaluation with `+1.00` for correct, `-0.25` for incorrect, and `0.00` for unattempted.
    - Subject-wise accuracy and net score breakdown table.
    - Unlocks the **Full Supreme Court Case Name, Citation, Bench Strength, and Detailed Legal Explanation** for every question.
+   - **Practice mode during the test**: the `👁 Show Case Name` button in the exam screen shows the case name and citation under each question. It is off at the start of every test (some questions ask you to identify the redacted case), and attempts where it was used are tagged "Practice mode" in the results and history.
    - **3 Report Download Formats**:
      - **Print / Save as PDF** (`🖨 PDF Report`)
      - **Standalone Offline HTML Report** (`⬇ HTML` — contains every passage, question, all 4 options, candidate's answer, correct answer, and full explanation)
@@ -35,6 +36,7 @@ A 100% static, zero-backend web application replicating the **Consortium of NLUs
    - **Sectional Test 1: Recent 5, 7 & 9-Judge Constitution Bench Rulings (2023–2025) (30 Questions / 5 Passages)**
    - **Sectional Test 2: Jurisprudence & Legal Theory Masterclass (24 Questions / 4 Passages)**
    - **Sectional Test 3: Criminal (IPC/BNS, CrPC/BNSS, IEA/BSA), Family, Arbitration, International & IPR/IBC (30 Questions / 5 Passages)**
+   - **Repeat labels**: the bank has 78 unique passages (444 unique questions). Several PYQ papers and sectional tests re-use passages from the full mocks; each dashboard card says how many of its passages repeat and from which test. Full Mock 4 (all 20 passages repeated from Mocks 1–3) is hidden from the dashboard but kept so earlier results and paused sessions still open.
 
 ---
 

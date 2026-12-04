@@ -1700,3 +1700,64 @@ body {
   border-radius: 12px;
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Passage re-use labels on test cards & "Show Case Name" practice aid in CBT
+   ========================================================================== */
+.reuse-strip {
+  margin-top: 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0.4rem 0.6rem;
+  border-radius: 5px;
+  border: 1px solid transparent;
+}
+.reuse-strip.reuse-none {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.reuse-strip.reuse-partial {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.reuse-strip.reuse-full {
+  color: #9a3412;
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.case-toggle-btn.active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.cbt-case-ref {
+  margin-top: 1.1rem;
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-left: 4px solid #d97706;
+  border-radius: 4px;
+}
+.cbt-case-ref-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #92400e;
+  margin-bottom: 0.2rem;
+}
+.cbt-case-ref-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.cbt-case-ref-cite {
+  font-size: 0.8rem;
+  color: #475569;
+  margin-top: 0.15rem;
+}

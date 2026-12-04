@@ -148,7 +148,7 @@
         <div>
           <h1 id="hero-greeting">Welcome back! Ready to ace CLAT PG?</h1>
           <p>
-            Practice in the exact TCS iON split-screen CBT interface with redacted <code>[1]</code> case excerpts, 5 Full-Length 120-Question Mocks (incl. the new 2026 Judgments &amp; Bills Special), Official PYQ Papers (2020–2025), and instant Save &amp; Resume support for every test.
+            Practice in the exact TCS iON split-screen CBT interface with redacted <code>[1]</code> case excerpts, 4 Full-Length 120-Question Mocks (incl. the new 2026 Judgments &amp; Bills Special), Official PYQ Papers (2020–2025), and instant Save &amp; Resume support for every test.
           </p>
         </div>
         <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
@@ -174,8 +174,8 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">Available Tests &amp; PYQs</div>
-          <div class="stat-value" id="stat-total-tests">11</div>
-          <div class="stat-sub" id="stat-total-questions-bank">792 Questions across 11 Tests</div>
+          <div class="stat-value" id="stat-total-tests">12</div>
+          <div class="stat-sub" id="stat-total-questions-bank">444 unique Qs across 78 unique passages</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Tests Completed</div>
@@ -216,9 +216,9 @@
 
         <div class="tests-toolbar-filters">
           <div class="filter-pills">
-            <button class="filter-pill active" data-filter="ALL" onclick="App.setCategoryFilter('ALL')">All Tests (13)</button>
-            <button class="filter-pill" data-filter="Full-Length Mock" onclick="App.setCategoryFilter('Full-Length Mock')">Full-Length Mocks (5 × 120 Qs)</button>
-            <button class="filter-pill" data-filter="PYQ Paper" onclick="App.setCategoryFilter('PYQ Paper')">CLAT PG PYQs (2016–2025)</button>
+            <button class="filter-pill active" data-filter="ALL" onclick="App.setCategoryFilter('ALL')">All Tests (12)</button>
+            <button class="filter-pill" data-filter="Full-Length Mock" onclick="App.setCategoryFilter('Full-Length Mock')">Full-Length Mocks (4 × 120 Qs)</button>
+            <button class="filter-pill" data-filter="PYQ Paper" onclick="App.setCategoryFilter('PYQ Paper')">CLAT PG PYQs 2016–2025 (4)</button>
             <button class="filter-pill" data-filter="Sectional Test" onclick="App.setCategoryFilter('Sectional Test')">Subject &amp; Case Sectionals (4)</button>
           </div>
 
@@ -495,6 +495,8 @@
               <button class="font-btn" onclick="App.changeFontSize(0)">A</button>
               <button class="font-btn" onclick="App.changeFontSize(1)">A+</button>
             </div>
+            <span>|</span>
+            <button id="cbt-case-toggle" class="font-btn case-toggle-btn" aria-pressed="false" onclick="App.toggleCaseNames()" title="Practice aid: show the case name &amp; citation under each question. Off at the start of every test, because some questions ask you to identify the redacted case.">👁 Show Case Name</button>
           </div>
         </div>
 
@@ -508,7 +510,7 @@
             </div>
             <div id="cbt-passage-text" class="passage-content-text"></div>
             <div class="passage-redacted-note">
-              [Note: Case name &amp; citation are redacted (e.g., [1], [2]) during the live examination as per official CLAT PG pattern, and will be unlocked in full upon submission.]
+              [Note: Case names &amp; citations are redacted (e.g., [1], [2]) as in the official CLAT PG pattern and are unlocked in full after submission. For practice, use “👁 Show Case Name” above to see them under each question.]
             </div>
           </div>
 
@@ -520,6 +522,7 @@
             </div>
             <div id="cbt-q-stem" class="question-stem-text"></div>
             <div id="cbt-options-container" class="options-list"></div>
+            <div id="cbt-case-ref" class="cbt-case-ref hidden" aria-live="polite"></div>
           </div>
         </div>
 

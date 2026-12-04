@@ -319,16 +319,82 @@ const App = {
     this.renderTestsGrid();
   },
 
+  // Tests listed on the dashboard. Hidden tests stay in CLAT_TESTS so past results and paused sessions still open.
+  getVisibleTests() {
+    return (window.CLAT_TESTS || []).filter(t => !t.hidden);
+  },
+
+  // Walks the visible tests in dashboard order and, for each test, counts the passages that already
+  // appeared in a test listed above it (and which tests those were), so repeated content is labelled honestly.
+  computePassageReuse() {
+    const visible = this.getVisibleTests();
+    const firstOwner = {};
+    const info = {};
+    visible.forEach(t => {
+      const sourceTests = [];
+      let repeatCount = 0;
+      (t.passages || []).forEach(p => {
+        const owner = firstOwner[p.id];
+        if (!owner) {
+          firstOwner[p.id] = t;
+        } else if (owner !== t) {
+          repeatCount++;
+          if (!sourceTests.includes(owner)) sourceTests.push(owner);
+        }
+      });
+      sourceTests.sort((a, b) => visible.indexOf(a) - visible.indexOf(b));
+      const total = (t.passages || []).length;
+      info[t.id] = {
+        total,
+        repeatCount,
+        newCount: total - repeatCount,
+        sources: sourceTests.map(s => s.shortName || s.title)
+      };
+    });
+    return info;
+  },
+
+  renderReuseStrip(reuse) {
+    if (!reuse || reuse.total === 0) return "";
+    const list = reuse.sources.length > 1
+      ? `${reuse.sources.slice(0, -1).join(", ")} & ${reuse.sources[reuse.sources.length - 1]}`
+      : reuse.sources[0] || "";
+    if (reuse.repeatCount === 0) {
+      return `<div class="reuse-strip reuse-none">✓ All ${reuse.total} passages are new: none of them appear in the tests listed above.</div>`;
+    }
+    if (reuse.newCount === 0) {
+      return `<div class="reuse-strip reuse-full">♻ Revision set: all ${reuse.total} passages also appear in ${this.escapeHtml(list)}. Skip it if you have already taken ${reuse.sources.length > 1 ? "those tests" : "that test"}.</div>`;
+    }
+    return `<div class="reuse-strip reuse-partial">♻ ${reuse.repeatCount} of ${reuse.total} passages repeat from ${this.escapeHtml(list)}; ${reuse.newCount} are new.</div>`;
+  },
+
   updateQuickStats() {
-    const tests = window.CLAT_TESTS || [];
-    const totalQuestions = tests.reduce((acc, t) => acc + t.totalQuestions, 0);
-    const totalPassages = tests.reduce((acc, t) => acc + t.totalPassages, 0);
+    const tests = this.getVisibleTests();
+    const seenPassages = new Set();
+    let uniqueQuestions = 0;
+    tests.forEach(t =>
+      (t.passages || []).forEach(p => {
+        if (seenPassages.has(p.id)) return;
+        seenPassages.add(p.id);
+        uniqueQuestions += (p.questions || []).length;
+      })
+    );
 
     document.getElementById("stat-total-tests").textContent = tests.length;
     const navTestsCount = document.getElementById("nav-tests-count");
     if (navTestsCount) navTestsCount.textContent = tests.length;
 
-    document.getElementById("stat-total-questions-bank").textContent = `${totalQuestions} Qs across ${totalPassages} Passages`;
+    document.getElementById("stat-total-questions-bank").textContent = `${uniqueQuestions} unique Qs across ${seenPassages.size} unique passages`;
+
+    const countBy = cat => tests.filter(t => t.category === cat).length;
+    const setPill = (filter, label) => {
+      const btn = document.querySelector(`.tests-toolbar .filter-pill[data-filter="${filter}"]`);
+      if (btn) btn.textContent = label;
+    };
+    setPill("ALL", `All Tests (${tests.length})`);
+    setPill("Full-Length Mock", `Full-Length Mocks (${countBy("Full-Length Mock")} × 120 Qs)`);
+    setPill("PYQ Paper", `CLAT PG PYQs 2016–2025 (${countBy("PYQ Paper")})`);
+    setPill("Sectional Test", `Subject & Case Sectionals (${countBy("Sectional Test")})`);
     document.getElementById("stat-completed-count").textContent = this.completedHistory.length;
     document.getElementById("nav-history-count").textContent = this.completedHistory.length;
 
@@ -428,7 +494,8 @@ const App = {
     const grid = document.getElementById("tests-grid");
     if (!grid) return;
 
-    const allTests = window.CLAT_TESTS || [];
+    const allTests = this.getVisibleTests();
+    const reuseInfo = this.computePassageReuse();
     const qLower = (this.testSearchQuery || "").toLowerCase();
 
     const tests = allTests.filter(t => {
@@ -604,6 +671,8 @@ const App = {
                 ${subjectChipsHtml}
               </div>
 
+              ${this.renderReuseStrip(reuseInfo[test.id])}
+
               <div class="test-metrics-grid">
                 <div class="test-metric-box">
                   <div class="test-metric-val">${test.totalQuestions}</div>
@@ -705,7 +774,9 @@ const App = {
       remainingSeconds: test.durationMinutes * 60,
       currentQIndex: 0,
       responses: responses,
-      fontScale: 0
+      fontScale: 0,
+      showCaseNames: false, // practice aid; every test starts in real-exam mode
+      caseNamesUsed: false
     };
 
     this.saveActiveSession();
@@ -868,8 +939,46 @@ const App = {
     document.getElementById("cbt-q-stem").textContent = qObj.question;
 
     this.renderOptionsList(qObj);
+    this.renderCaseReference();
     this.renderPaletteAndCounts();
     this.saveActiveSession();
+  },
+
+  // Practice aid: reveal the case name & citation under the current question. Off by default because
+  // several questions ask the candidate to identify the redacted case ([1], [2]) from the passage.
+  toggleCaseNames() {
+    if (!this.activeExam) return;
+    this.activeExam.showCaseNames = !this.activeExam.showCaseNames;
+    if (this.activeExam.showCaseNames) this.activeExam.caseNamesUsed = true;
+    this.renderCaseReference();
+    this.saveActiveSession();
+  },
+
+  renderCaseReference() {
+    const box = document.getElementById("cbt-case-ref");
+    const btn = document.getElementById("cbt-case-toggle");
+    const test = this.getActiveTestObj();
+    if (!box || !test || !this.activeExam) return;
+
+    const on = !!this.activeExam.showCaseNames;
+    if (btn) {
+      btn.textContent = on ? "🙈 Hide Case Name" : "👁 Show Case Name";
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+
+    const qObj = test.questions[this.activeExam.currentQIndex];
+    if (!on || !qObj) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = `
+      <div class="cbt-case-ref-label">⚖ Case / Source for this passage (practice mode)</div>
+      <div class="cbt-case-ref-title">${this.escapeHtml(qObj.caseTitle || "—")}</div>
+      ${qObj.citation ? `<div class="cbt-case-ref-cite">Citation: ${this.escapeHtml(qObj.citation)}</div>` : ""}
+    `;
+    box.classList.remove("hidden");
   },
 
   renderOptionsList(qObj) {
@@ -1216,7 +1325,8 @@ const App = {
       score: finalScore,
       accuracy,
       timeTakenSeconds,
-      userAnswers
+      userAnswers,
+      caseNamesUsed: !!this.activeExam.caseNamesUsed
     };
 
     this.completedHistory.unshift(attemptRecord);
@@ -1324,6 +1434,11 @@ const App = {
           <div style="font-size:0.86rem; color:#cbd5e1; margin-top:0.3rem;">
             Candidate: <strong>${this.escapeHtml(attempt.candidateName || this.candidateName)}</strong> • Completed on: ${this.escapeHtml(dateStr)} • Time Taken: <strong>${this.formatDuration(attempt.timeTakenSeconds)}</strong>
           </div>
+          ${
+            attempt.caseNamesUsed
+              ? `<div style="font-size:0.8rem; color:#fde68a; margin-top:0.3rem; font-weight:700;">👁 Practice mode: case names were shown during this attempt, so the score may be higher than in exam conditions.</div>`
+              : ""
+          }
         </div>
 
         <div style="display:flex; gap:0.85rem; flex-wrap:wrap;">
@@ -1847,7 +1962,10 @@ const App = {
               return `
                 <tr>
                   <td style="font-size:0.82rem; color:#475569;">${this.escapeHtml(dt)}</td>
-                  <td><strong>${this.escapeHtml(h.testTitle)}</strong></td>
+                  <td>
+                    <strong>${this.escapeHtml(h.testTitle)}</strong>
+                    ${h.caseNamesUsed ? `<div style="font-size:0.72rem; color:#92400e; font-weight:700; margin-top:0.15rem;">👁 Practice mode (case names shown)</div>` : ""}
+                  </td>
                   <td><strong style="color:#1e3a5f; font-size:0.98rem;">${h.score.toFixed(2)} / ${h.maxMarks}</strong></td>
                   <td>${h.attemptedCount} / ${h.totalQuestions}</td>
                   <td>
